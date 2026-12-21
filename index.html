@@ -2779,11 +2779,6 @@
             renderPage();
         }
 
-        function changeSubLingkupTP(idx) {
-            selectedSubIndexTP = parseInt(idx, 10) || 0;
-            renderPage();
-        }
-
         function addKurikulumTPBundle(e) {
             e.preventDefault();
             try {
@@ -3142,11 +3137,6 @@
         function selectSubLingkupBahan(idx) {
             selectedSubIndexBahan = idx;
             selectedSubIndexTP = idx;
-            renderPage();
-        }
-
-        function selectSubLingkupBahan(idx) {
-            selectedSubIndexBahan = idx;
             renderPage();
         }
 
@@ -4239,7 +4229,7 @@
                 } else {
                     clearInterval(state.timerInterval);
                     state.timerInterval = null;
-                    if (statusEl) statusEl.textContent = 'Selesai! Luar biasa, kebugaran meningkat!';
+                    if (statusEl) statusEl.textContent = 'Selesai! Kerja bagus!';
                     addXP(20, 'Menyelesaikan timer Plank 45 detik!');
                 }
             }, 1000);
@@ -4250,7 +4240,7 @@
                 clearInterval(state.timerInterval);
                 state.timerInterval = null;
                 const statusEl = document.getElementById('timer-status');
-                if (statusEl) statusEl.textContent = 'Timer dijeda.';
+                if (statusEl) statusEl.textContent = 'Timer dijeda';
             }
         }
 
@@ -4258,8 +4248,8 @@
             pauseWorkoutTimer();
             state.timerSeconds = 45;
             const display = document.getElementById('timer-display');
-            if (display) display.textContent = '00:45';
             const statusEl = document.getElementById('timer-status');
+            if (display) display.textContent = '00:45';
             if (statusEl) statusEl.textContent = 'Siap memulai sesi latihan';
         }
 
@@ -4272,44 +4262,59 @@
 
         function hitungKebugaran() {
             const bb = parseFloat(document.getElementById('input-bb')?.value || 60);
-            const tbCm = parseFloat(document.getElementById('input-tb')?.value || 168);
+            const tb = parseFloat(document.getElementById('input-tb')?.value || 168) / 100;
             const usia = parseInt(document.getElementById('input-usia')?.value || 16, 10);
-            const tbM = tbCm / 100;
-            const imt = (bb / (tbM * tbM)).toFixed(1);
+            if (!bb || !tb || !usia) return;
+            const imt = (bb / (tb * tb)).toFixed(1);
             let kategori = 'Normal';
-            let colorClass = 'text-neon-dark';
-            if (imt < 18.5) { kategori = 'Kurus'; colorClass = 'text-amber-600'; }
-            else if (imt >= 25 && imt < 30) { kategori = 'Berlebih'; colorClass = 'text-amber-600'; }
-            else if (imt >= 30) { kategori = 'Obesitas'; colorClass = 'text-action'; }
+            if (imt < 18.5) kategori = 'Kurus';
+            else if (imt >= 25) kategori = 'Berlebih';
 
-            const nadiMax = 220 - usia;
-            const minZone = Math.round(nadiMax * 0.6);
-            const maxZone = Math.round(nadiMax * 0.8);
+            const maxHR = 220 - usia;
+            const lowHR = Math.round(maxHR * 0.6);
+            const highHR = Math.round(maxHR * 0.8);
 
             const imtEl = document.getElementById('imt-value');
             const nadiEl = document.getElementById('nadi-value');
-            if (imtEl) imtEl.innerHTML = `${imt} <span class="text-xs sm:text-sm font-bold ${colorClass}">(${kategori})</span>`;
-            if (nadiEl) nadiEl.textContent = `${minZone} - ${maxZone} bpm`;
-            showToast('Status kebugaran berhasil dihitung!', 'success');
+            if (imtEl) imtEl.innerHTML = `${imt} <span class="text-xs font-semibold text-neon-dark">(${kategori})</span>`;
+            if (nadiEl) nadiEl.textContent = `${lowHR} - ${highHR} bpm`;
+            showToast(`IMT Anda: ${imt} (${kategori}) • Zona nadi: ${lowHR}-${highHR} bpm`, 'success');
         }
 
         function submitPraktikLog(e) {
             e.preventDefault();
-            const akt = document.getElementById('log-aktivitas')?.value;
-            const dur = document.getElementById('log-durasi')?.value;
-            const nadi = document.getElementById('log-nadi')?.value;
-            const history = document.getElementById('praktik-history');
-            if (history) {
+            const aktivitas = document.getElementById('log-aktivitas').value;
+            const durasi = document.getElementById('log-durasi').value.trim();
+            const nadi = document.getElementById('log-nadi').value;
+            const container = document.getElementById('praktik-history');
+            if (container) {
                 const badge = document.createElement('span');
                 badge.className = 'px-3 py-1.5 rounded-xl bg-neon-light text-neon-dark text-xs font-bold border border-neon/40';
-                badge.innerHTML = `<i class="fa-solid fa-check-circle mr-1"></i> ${akt} • ${dur} (${nadi} bpm)`;
-                history.prepend(badge);
+                badge.innerHTML = `<i class="fa-solid fa-check-circle mr-1"></i> ${aktivitas} • ${durasi} (${nadi} bpm)`;
+                container.prepend(badge);
             }
-            addXP(15, `Logbook ${akt} tersimpan!`);
+            addXP(30, `Logbook praktik ${aktivitas} tersimpan!`);
             e.target.reset();
         }
 
-        // ==================== MODAL, XP & TOAST ====================
+        // ==================== HELPERS, TOAST & NAVIGATION ====================
+        function addXP(amount, message) {
+            state.xp += amount;
+            showToast(`${message} (+${amount} XP)`, 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const iconColor = type === 'success' ? 'text-neon' : 'text-electric';
+            const borderColor = type === 'success' ? 'border-neon/50' : 'border-electric/50';
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl bg-navy-dark text-white text-xs font-bold shadow-xl border ${borderColor} fade-in-up`;
+            toast.innerHTML = `<i class="fa-solid fa-bolt ${iconColor}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
         function openMateriDetail(id) {
             navigateTo(id);
         }
@@ -4322,205 +4327,175 @@
             }
         }
 
-        function addXP(amount, message) {
-            state.xp += amount;
-            showToast(`${message} (+${amount} XP)`, 'success');
+        function handleSearch(val) {
+            state.searchQuery = val.trim().toLowerCase();
+            renderPage();
         }
 
-        function showToast(text, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const toast = document.createElement('div');
-            const borderClass = type === 'success' ? 'border-neon/60' : 'border-electric/50';
-            const iconClass = type === 'success' ? 'fa-circle-check text-neon' : 'fa-bolt text-electric';
-            toast.className = `pointer-events-auto bg-navy-dark text-white px-4 py-3 rounded-2xl shadow-xl border ${borderClass} text-xs font-semibold flex items-center gap-2.5 fade-in-up`;
-            toast.innerHTML = `<i class="fa-solid ${iconClass}"></i><span>${text}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => toast.remove(), 3500);
-        }
-
-        // ==================== SUBMENU PENGATURAN ====================
         function togglePengaturanSubmenu() {
             const submenu = document.getElementById('pengaturan-submenu');
             const chevron = document.getElementById('pengaturan-chevron');
-            if (submenu) {
-                submenu.classList.toggle('hidden');
-                if (chevron) {
-                    chevron.classList.toggle('rotate-180');
-                }
-            }
+            if (!submenu) return;
+            submenu.classList.toggle('hidden');
+            if (chevron) chevron.classList.toggle('rotate-180');
         }
 
-        // ==================== NAVIGASI & RENDER HALAMAN ====================
         function navigateTo(pageId) {
             state.currentPage = pageId;
             state.currentSubLingkup = null;
 
-            // Update active state pada menu sidebar utama
-            document.querySelectorAll('.nav-item').forEach(btn => {
-                const isActive = btn.getAttribute('data-nav') === pageId;
-                if (isActive) {
-                    btn.className = 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-electric text-white shadow-electric-glow transition-all';
+            // Update active state on sidebar
+            document.querySelectorAll('.nav-item, .sub-nav-item').forEach(btn => {
+                if (btn.dataset.nav === pageId) {
+                    btn.classList.add('bg-electric', 'text-white', 'shadow-electric-glow');
+                    btn.classList.remove('text-slate-300', 'text-slate-400');
                 } else {
-                    btn.className = 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition-all';
+                    btn.classList.remove('bg-electric', 'text-white', 'shadow-electric-glow');
+                    btn.classList.add(btn.classList.contains('sub-nav-item') ? 'text-slate-400' : 'text-slate-300');
                 }
             });
 
-            // Update active state pada sub menu Pengaturan
-            const isSubPengaturan = ['atur-tp', 'atur-bahan-ajar', 'atur-lkpd', 'atur-asesmen', 'atur-banner'].includes(pageId);
-            document.querySelectorAll('.sub-nav-item').forEach(btn => {
-                const isActive = btn.getAttribute('data-nav') === pageId;
-                if (isActive) {
-                    btn.className = 'sub-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold bg-electric/90 text-white transition-all';
-                } else {
-                    btn.className = 'sub-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:bg-white/10 hover:text-white transition-all';
-                }
-            });
-
-            // Pastikan sub menu Pengaturan terbuka saat salah satu sub menunya aktif
-            if (isSubPengaturan) {
-                const submenu = document.getElementById('pengaturan-submenu');
-                const chevron = document.getElementById('pengaturan-chevron');
-                if (submenu) submenu.classList.remove('hidden');
-                if (chevron) chevron.classList.add('rotate-180');
-            }
-
-            // Tutup drawer mobile setelah memilih menu
+            // Auto close mobile drawer
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('mobile-drawer-overlay');
-            if (sidebar && window.innerWidth < 1024) {
+            if (window.innerWidth < 1024 && sidebar && overlay) {
                 sidebar.classList.add('-translate-x-full');
-                if (overlay) overlay.classList.add('hidden');
-            }
-
-            // Update breadcrumb
-            const breadcrumb = document.getElementById('breadcrumb-current');
-            const foundMateri = materiData.find(m => m.id === pageId);
-            const breadcrumbLabels = {
-                'beranda': 'Beranda Utama',
-                'aktivitas-praktik': 'Aktivitas Praktik',
-                'lkpd': 'LKPD Digital',
-                'asesmen': 'Asesmen',
-                'atur-tp': 'Pengaturan • Atur Tujuan Pembelajaran',
-                'atur-bahan-ajar': 'Pengaturan • Atur Bahan Ajar',
-                'atur-lkpd': 'Pengaturan • Atur LKPD',
-                'atur-asesmen': 'Pengaturan • Atur Asesmen',
-                'atur-banner': 'Pengaturan • Atur Banner Materi'
-            };
-            if (breadcrumb) {
-                breadcrumb.textContent = foundMateri ? foundMateri.kategori : (breadcrumbLabels[pageId] || 'Beranda Utama');
+                overlay.classList.add('hidden');
             }
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
             renderPage();
         }
 
-        function renderPage() {
-            const container = document.getElementById('app-content');
-            if (!container) return;
-
-            if (state.currentSubLingkup) {
-                container.innerHTML = renderSubLingkupDetailPage(state.currentSubLingkup.materiId, state.currentSubLingkup.subIndex);
-                initPdfPreviewIfNeeded();
-                return;
-            }
-
-            if (state.currentPage === 'beranda') {
-                container.innerHTML = renderBerandaView();
-            } else if (state.currentPage === 'aktivitas-praktik') {
-                container.innerHTML = renderPraktikView();
-            } else if (state.currentPage === 'lkpd') {
-                container.innerHTML = renderLKPDView();
-            } else if (state.currentPage === 'asesmen') {
-                container.innerHTML = renderAsesmenView();
-            } else if (state.currentPage === 'atur-tp') {
-                container.innerHTML = renderAturTPView();
-            } else if (state.currentPage === 'atur-bahan-ajar') {
-                container.innerHTML = renderAturBahanAjarView();
-            } else if (state.currentPage === 'atur-lkpd') {
-                container.innerHTML = renderAturLKPDView();
-            } else if (state.currentPage === 'atur-asesmen') {
-                container.innerHTML = renderAturAsesmenView();
-            } else if (state.currentPage === 'atur-banner') {
-                container.innerHTML = renderAturBannerView();
-            } else {
-                container.innerHTML = renderLingkupDetailPage(state.currentPage);
-            }
-        }
-
-        // ==================== PDF.JS CANVAS PREVIEW CONTROLLER ====================
+        // ==================== PDF.JS RENDERER UNTUK PREVIEW FILE ====================
         let currentPdfDoc = null;
         let currentPdfPage = 1;
         let isPdfRendering = false;
 
-        function initPdfPreviewIfNeeded() {
-            const canvas = document.getElementById('pdf-render-canvas');
+        function loadPdfPreview(url) {
+            if (!window.pdfjsLib || !url) return;
             const infoEl = document.getElementById('pdf-page-info');
-            if (!canvas || !state.currentSubLingkup) return;
+            const canvas = document.getElementById('pdf-render-canvas');
+            if (!canvas) return;
 
-            const item = materiData.find(m => m.id === state.currentSubLingkup.materiId);
-            const sub = item && item.subLingkup && item.subLingkup[state.currentSubLingkup.subIndex];
-            const fileBahan = sub && sub.fileBahanAjar;
-            if (!fileBahan || !fileBahan.url) return;
-
-            if (!window.pdfjsLib) {
-                if (infoEl) infoEl.textContent = 'Pratinjau PDF tidak tersedia (gunakan tombol Download)';
-                return;
-            }
-
-            if (infoEl) infoEl.textContent = 'Memuat dokumen PDF...';
+            currentPdfDoc = null;
             currentPdfPage = 1;
 
-            pdfjsLib.getDocument(fileBahan.url).promise.then(pdfDoc => {
-                currentPdfDoc = pdfDoc;
-                renderPdfPage(1);
+            pdfjsLib.getDocument(url).promise.then(pdf => {
+                currentPdfDoc = pdf;
+                if (infoEl) infoEl.textContent = `Halaman ${currentPdfPage} / ${pdf.numPages}`;
+                renderPdfPage(currentPdfPage);
             }).catch(() => {
-                if (infoEl) infoEl.textContent = 'Gagal memuat pratinjau. Silakan klik tombol Buka / Download File.';
+                if (infoEl) infoEl.textContent = 'Pratinjau PDF tidak tersedia';
             });
         }
 
-        function renderPdfPage(pageNum) {
+        function renderPdfPage(num) {
             if (!currentPdfDoc || isPdfRendering) return;
-            const canvas = document.getElementById('pdf-render-canvas');
-            const infoEl = document.getElementById('pdf-page-info');
-            const prevBtn = document.getElementById('pdf-prev-btn');
-            const nextBtn = document.getElementById('pdf-next-btn');
-            if (!canvas) return;
-
             isPdfRendering = true;
-            currentPdfDoc.getPage(pageNum).then(page => {
-                const container = document.getElementById('pdf-preview-container');
-                const containerWidth = container ? Math.max(container.clientWidth - 32, 280) : 700;
-                const unscaledViewport = page.getViewport({ scale: 1 });
-                const scale = Math.min(1.5, containerWidth / unscaledViewport.width);
-                const viewport = page.getViewport({ scale });
 
+            currentPdfDoc.getPage(num).then(page => {
+                const canvas = document.getElementById('pdf-render-canvas');
+                if (!canvas) {
+                    isPdfRendering = false;
+                    return;
+                }
                 const ctx = canvas.getContext('2d');
+                const viewport = page.getViewport({ scale: 1.35 });
                 canvas.height = viewport.height;
                 canvas.width = viewport.width;
 
-                return page.render({ canvasContext: ctx, viewport }).promise;
-            }).then(() => {
-                isPdfRendering = false;
-                currentPdfPage = pageNum;
-                if (infoEl) infoEl.textContent = `Halaman ${pageNum} dari ${currentPdfDoc.numPages}`;
-                if (prevBtn) prevBtn.disabled = pageNum <= 1;
-                if (nextBtn) nextBtn.disabled = pageNum >= currentPdfDoc.numPages;
-            }).catch(() => {
-                isPdfRendering = false;
-                if (infoEl) infoEl.textContent = 'Gagal merender halaman PDF.';
+                page.render({ canvasContext: ctx, viewport: viewport }).promise.then(() => {
+                    isPdfRendering = false;
+                    const infoEl = document.getElementById('pdf-page-info');
+                    const prevBtn = document.getElementById('pdf-prev-btn');
+                    const nextBtn = document.getElementById('pdf-next-btn');
+                    if (infoEl) infoEl.textContent = `Halaman ${currentPdfPage} / ${currentPdfDoc.numPages}`;
+                    if (prevBtn) prevBtn.disabled = currentPdfPage <= 1;
+                    if (nextBtn) nextBtn.disabled = currentPdfPage >= currentPdfDoc.numPages;
+                });
             });
         }
 
         function changePdfPage(delta) {
             if (!currentPdfDoc) return;
-            const targetPage = currentPdfPage + delta;
-            if (targetPage >= 1 && targetPage <= currentPdfDoc.numPages) {
-                renderPdfPage(targetPage);
+            const next = currentPdfPage + delta;
+            if (next >= 1 && next <= currentPdfDoc.numPages) {
+                currentPdfPage = next;
+                renderPdfPage(currentPdfPage);
             }
         }
 
-        // ==================== SIDEBAR MOBILE & COLLAPSE EVENTS ====================
+        function renderPage() {
+            const container = document.getElementById('app-content');
+            const breadcrumb = document.getElementById('breadcrumb-current');
+            if (!container) return;
+
+            let html = '';
+            let label = 'Beranda Utama';
+
+            if (state.currentSubLingkup) {
+                const { materiId, subIndex } = state.currentSubLingkup;
+                const mItem = materiData.find(m => m.id === materiId);
+                const sub = mItem && mItem.subLingkup && mItem.subLingkup[subIndex];
+                label = sub ? `${mItem.kategori} • ${sub.judul}` : 'Sub Lingkup Materi';
+                html = renderSubLingkupDetailPage(materiId, subIndex);
+            } else if (state.currentPage === 'beranda') {
+                html = renderBerandaView();
+                label = 'Beranda Utama';
+            } else if (state.currentPage === 'aktivitas-praktik') {
+                html = renderPraktikView();
+                label = 'Aktivitas Praktik';
+            } else if (state.currentPage === 'lkpd') {
+                html = renderLKPDView();
+                label = 'LKPD Digital';
+            } else if (state.currentPage === 'asesmen') {
+                html = renderAsesmenView();
+                label = 'Asesmen';
+            } else if (state.currentPage === 'atur-tp') {
+                html = renderAturTPView();
+                label = 'Pengaturan • Atur Tujuan Pembelajaran';
+            } else if (state.currentPage === 'atur-bahan-ajar') {
+                html = renderAturBahanAjarView();
+                label = 'Pengaturan • Atur Bahan Ajar';
+            } else if (state.currentPage === 'atur-lkpd') {
+                html = renderAturLKPDView();
+                label = 'Pengaturan • Atur LKPD';
+            } else if (state.currentPage === 'atur-asesmen') {
+                html = renderAturAsesmenView();
+                label = 'Pengaturan • Atur Asesmen';
+            } else if (state.currentPage === 'atur-banner') {
+                html = renderAturBannerView();
+                label = 'Pengaturan • Atur Banner Materi';
+            } else {
+                const mItem = materiData.find(m => m.id === state.currentPage);
+                if (mItem) {
+                    html = renderLingkupDetailPage(mItem.id);
+                    label = mItem.kategori;
+                } else {
+                    html = renderBerandaView();
+                }
+            }
+
+            if (breadcrumb) breadcrumb.textContent = label;
+            container.innerHTML = html;
+
+            // Render PDF via PDF.js jika sedang membuka Sub Lingkup yang memiliki file PDF
+            if (state.currentSubLingkup) {
+                const { materiId, subIndex } = state.currentSubLingkup;
+                const mItem = materiData.find(m => m.id === materiId);
+                const sub = mItem && mItem.subLingkup && mItem.subLingkup[subIndex];
+                if (sub && sub.fileBahanAjar) {
+                    const lowerName = (sub.fileBahanAjar.name || '').toLowerCase();
+                    const isPdf = lowerName.endsWith('.pdf') || sub.fileBahanAjar.type === 'application/pdf';
+                    if (isPdf && sub.fileBahanAjar.url) {
+                        loadPdfPreview(sub.fileBahanAjar.url);
+                    }
+                }
+            }
+        }
+
+        // ==================== INITIALIZATION & SIDEBAR EVENTS ====================
         document.addEventListener('DOMContentLoaded', () => {
             const mobileMenuBtn = document.getElementById('mobile-menu-btn');
             const mobileCloseBtn = document.getElementById('mobile-close-btn');
@@ -4535,21 +4510,18 @@
                     overlay.classList.remove('hidden');
                 });
             }
-
             if (mobileCloseBtn && sidebar && overlay) {
                 mobileCloseBtn.addEventListener('click', () => {
                     sidebar.classList.add('-translate-x-full');
                     overlay.classList.add('hidden');
                 });
             }
-
             if (overlay && sidebar) {
                 overlay.addEventListener('click', () => {
                     sidebar.classList.add('-translate-x-full');
                     overlay.classList.add('hidden');
                 });
             }
-
             if (collapseBtn && sidebar) {
                 collapseBtn.addEventListener('click', () => {
                     sidebar.classList.toggle('w-72');
@@ -4559,8 +4531,8 @@
                 });
             }
 
-            // Inisialisasi halaman pertama
-            navigateTo('beranda');
+            // Render initial view
+            renderPage();
         });
     </script>
 
@@ -4569,213 +4541,210 @@
         (function () {
             'use strict';
 
-            /**
-             * Namespace terisolasi untuk sistem autentikasi ePJOK SMK.
-             * Tidak memodifikasi variabel, fungsi, atau event listener existing.
-             *
-             * Catatan Keamanan:
-             * - Tidak ada username/password statis di sisi klien.
-             * - Password tidak pernah disimpan di localStorage, sessionStorage, cookie, maupun variabel global.
-             * - Validasi kredensial dan pengelolaan session token dilakukan di server Google Apps Script (GAS).
-             */
+            // ==================== KONFIGURASI URL GOOGLE APPS SCRIPT ====================
+            const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxL9-JBR-OmWpcQhF_xg57SmCBFWs_CBbv07t_mquvxdJIJ8wChlf4zmqzw8Z7VPZ5fNA/exec';
+            const SESSION_KEY = 'epjok_smk_auth_session_v1';
+
+            // Namespace terisolasi agar tidak bertabrakan dengan variabel global existing
             const ePJOKAuth = {
-                sessionToken: null,
-                currentUser: null,
-                isSubmitting: false,
+                gasUrl: GAS_WEB_APP_URL,
 
-                /**
-                 * Deteksi apakah aplikasi berjalan di dalam Google Apps Script Web App.
-                 */
-                isGasAvailable: function () {
-                    return typeof window.google !== 'undefined' &&
-                        window.google.script &&
-                        window.google.script.run;
+                getEl: function (id) {
+                    return document.getElementById(id);
                 },
 
-                /**
-                 * Menampilkan pesan status pada kotak alert halaman login.
-                 */
                 showAlert: function (message, type) {
-                    const alertEl = document.getElementById('login-epjok-alert');
-                    const iconEl = document.getElementById('login-epjok-alert-icon');
-                    const textEl = document.getElementById('login-epjok-alert-text');
-                    if (!alertEl || !textEl) return;
+                    const alertBox = this.getEl('login-epjok-alert');
+                    const alertText = this.getEl('login-epjok-alert-text');
+                    const alertIcon = this.getEl('login-epjok-alert-icon');
+                    if (!alertBox || !alertText || !alertIcon) return;
 
-                    alertEl.className = 'login-epjok-alert login-epjok-alert-show login-epjok-alert-' + (type || 'error');
-                    if (iconEl) {
-                        iconEl.className = type === 'success'
-                            ? 'fa-solid fa-circle-check'
-                            : (type === 'warning' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-exclamation');
-                    }
-                    textEl.textContent = message;
-                },
+                    alertBox.className = 'login-epjok-alert login-epjok-alert-show login-epjok-alert-' + (type || 'error');
+                    alertText.textContent = message;
 
-                clearAlert: function () {
-                    const alertEl = document.getElementById('login-epjok-alert');
-                    if (alertEl) {
-                        alertEl.className = 'login-epjok-alert';
+                    if (type === 'success') {
+                        alertIcon.className = 'fa-solid fa-circle-check';
+                    } else if (type === 'warning') {
+                        alertIcon.className = 'fa-solid fa-triangle-exclamation';
+                    } else {
+                        alertIcon.className = 'fa-solid fa-circle-exclamation';
                     }
                 },
 
-                /**
-                 * Mengatur indikator proses (loading) pada tombol Masuk.
-                 */
-                setLoading: function (loading) {
-                    this.isSubmitting = loading;
-                    const btn = document.getElementById('login-epjok-submit');
-                    const iconWrap = document.getElementById('login-epjok-submit-icon');
-                    const textEl = document.getElementById('login-epjok-submit-text');
-
-                    if (btn) btn.disabled = loading;
-                    if (iconWrap) {
-                        iconWrap.innerHTML = loading
-                            ? '<i class="fa-solid fa-spinner fa-spin"></i>'
-                            : '<i class="fa-solid fa-right-to-bracket"></i>';
-                    }
-                    if (textEl) {
-                        textEl.textContent = loading ? 'Memverifikasi...' : 'Masuk';
+                hideAlert: function () {
+                    const alertBox = this.getEl('login-epjok-alert');
+                    if (alertBox) {
+                        alertBox.className = 'login-epjok-alert';
                     }
                 },
 
-                /**
-                 * Mengunci aplikasi dan menampilkan halaman login di lapisan paling depan.
-                 */
-                lockApp: function () {
-                    this.sessionToken = null;
-                    this.currentUser = null;
+                setLoading: function (isLoading) {
+                    const submitBtn = this.getEl('login-epjok-submit');
+                    const submitIcon = this.getEl('login-epjok-submit-icon');
+                    const submitText = this.getEl('login-epjok-submit-text');
+                    if (!submitBtn || !submitIcon || !submitText) return;
 
-                    document.body.classList.add('login-epjok-locked');
-
-                    const overlay = document.getElementById('login-epjok-overlay');
-                    if (overlay) overlay.classList.remove('login-epjok-hidden');
-
-                    const sessionBar = document.getElementById('login-epjok-session-bar');
-                    if (sessionBar) sessionBar.classList.remove('login-epjok-visible');
-
-                    // Kosongkan field password demi keamanan
-                    const pwdInput = document.getElementById('login-epjok-password');
-                    if (pwdInput) pwdInput.value = '';
+                    submitBtn.disabled = isLoading;
+                    if (isLoading) {
+                        submitIcon.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+                        submitText.textContent = 'Memverifikasi...';
+                    } else {
+                        submitIcon.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i>';
+                        submitText.textContent = 'Masuk';
+                    }
                 },
 
-                /**
-                 * Membuka akses ke aplikasi existing setelah autentikasi server berhasil.
-                 */
-                unlockApp: function (userProfile, token) {
-                    this.sessionToken = token || null;
-                    this.currentUser = userProfile || { nama: 'Pengguna', role: 'Siswa' };
+                saveSession: function (userData) {
+                    try {
+                        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+                            username: userData.username || '',
+                            nama: userData.nama || userData.username || 'Pengguna',
+                            role: userData.role || 'Siswa',
+                            kelas: userData.kelas || '',
+                            loginAt: new Date().toISOString()
+                        }));
+                    } catch (e) {
+                        // Abaikan jika penyimpanan browser dibatasi
+                    }
+                },
+
+                getSession: function () {
+                    try {
+                        const raw = sessionStorage.getItem(SESSION_KEY);
+                        return raw ? JSON.parse(raw) : null;
+                    } catch (e) {
+                        return null;
+                    }
+                },
+
+                clearSession: function () {
+                    try {
+                        sessionStorage.removeItem(SESSION_KEY);
+                    } catch (e) {
+                        // Abaikan
+                    }
+                },
+
+                unlockApp: function (sessionData) {
+                    const overlay = this.getEl('login-epjok-overlay');
+                    const sessionBar = this.getEl('login-epjok-session-bar');
+                    const nameEl = this.getEl('login-epjok-session-name');
+                    const roleEl = this.getEl('login-epjok-session-role');
 
                     document.body.classList.remove('login-epjok-locked');
-
-                    const overlay = document.getElementById('login-epjok-overlay');
                     if (overlay) overlay.classList.add('login-epjok-hidden');
 
-                    // Perbarui floating session bar tanpa memodifikasi sidebar existing
-                    const sessionBar = document.getElementById('login-epjok-session-bar');
-                    const nameEl = document.getElementById('login-epjok-session-name');
-                    const roleEl = document.getElementById('login-epjok-session-role');
-
-                    if (nameEl) nameEl.textContent = this.currentUser.nama || this.currentUser.username || 'Pengguna';
-                    if (roleEl) roleEl.textContent = this.currentUser.role || 'Siswa';
+                    if (sessionData) {
+                        if (nameEl) nameEl.textContent = sessionData.nama || sessionData.username || 'Pengguna';
+                        if (roleEl) roleEl.textContent = sessionData.role || 'Siswa';
+                    }
                     if (sessionBar) sessionBar.classList.add('login-epjok-visible');
+                },
 
-                    // Sinkronisasi non-destruktif ke objek state existing apabila tersedia
-                    try {
-                        if (typeof state !== 'undefined' && state.studentProfile && this.currentUser.nama) {
-                            state.studentProfile.nama = this.currentUser.nama;
-                            if (this.currentUser.kelas) {
-                                state.studentProfile.kelas = this.currentUser.kelas;
-                            }
-                        }
-                    } catch (e) {
-                        // Diabaikan agar tidak mengganggu alur login
+                lockApp: function () {
+                    const overlay = this.getEl('login-epjok-overlay');
+                    const sessionBar = this.getEl('login-epjok-session-bar');
+                    const form = this.getEl('login-epjok-form');
+
+                    document.body.classList.add('login-epjok-locked');
+                    if (overlay) overlay.classList.remove('login-epjok-hidden');
+                    if (sessionBar) sessionBar.classList.remove('login-epjok-visible');
+                    if (form) form.reset();
+                    this.hideAlert();
+                },
+
+                handleLoginSuccess: function (response, fallbackUsername) {
+                    this.setLoading(false);
+                    if (response && response.success === true) {
+                        const userData = response.user || {
+                            username: fallbackUsername,
+                            nama: fallbackUsername,
+                            role: response.role || 'Siswa'
+                        };
+                        this.saveSession(userData);
+                        this.showAlert('Login berhasil! Membuka aplikasi...', 'success');
+                        setTimeout(() => {
+                            this.unlockApp(userData);
+                        }, 300);
+                    } else {
+                        const msg = (response && response.message)
+                            ? response.message
+                            : 'Username atau password salah, atau akun tidak aktif.';
+                        this.showAlert(msg, 'error');
                     }
                 },
 
-                /**
-                 * Adapter Autentikasi Server-Side untuk Google Apps Script (GAS).
-                 * Backend GAS harus menyediakan fungsi: loginUser(username, password)
-                 * yang mengembalikan objek:
-                 * { success: true/false, token: '...', user: { nama, username, role, kelas }, message: '...' }
-                 */
-                authenticateWithBackend: function (username, password) {
-                    const self = this;
-
-                    if (!self.isGasAvailable()) {
-                        self.setLoading(false);
-                        self.showAlert(
-                            'Sistem autentikasi belum terhubung dengan backend Google Apps Script (google.script.run tidak tersedia). Jalankan aplikasi ini melalui URL Web App Google Apps Script.',
-                            'warning'
-                        );
+                authenticateViaGas: function (username, password) {
+                    // 1. Jika dijalankan langsung di dalam Google Apps Script Web App (iframe HtmlService)
+                    if (typeof google !== 'undefined' && google.script && google.script.run) {
+                        try {
+                            google.script.run
+                                .withSuccessHandler((response) => {
+                                    this.handleLoginSuccess(response, username);
+                                })
+                                .withFailureHandler((err) => {
+                                    this.setLoading(false);
+                                    const errMsg = (err && err.message) ? err.message : 'Gagal terhubung ke server Google Apps Script.';
+                                    this.showAlert('Koneksi gagal: ' + errMsg, 'error');
+                                })
+                                .authenticateUser(username, password);
+                        } catch (error) {
+                            this.setLoading(false);
+                            this.showAlert('Terjadi kesalahan sistem saat memproses autentikasi.', 'error');
+                        }
                         return;
                     }
 
-                    window.google.script.run
-                        .withSuccessHandler(function (response) {
-                            self.setLoading(false);
-
-                            if (response && response.success === true && response.token) {
-                                self.clearAlert();
-                                self.unlockApp(response.user, response.token);
-                            } else {
-                                const msg = (response && response.message)
-                                    ? response.message
-                                    : 'Username / NIS atau password tidak valid. Silakan periksa kembali.';
-                                self.showAlert(msg, 'error');
-                            }
-                        })
-                        .withFailureHandler(function (error) {
-                            self.setLoading(false);
-                            const errMsg = error && error.message ? error.message : 'Terjadi kesalahan koneksi ke server autentikasi.';
-                            self.showAlert(errMsg, 'error');
-                        })
-                        .loginUser(username, password);
-                },
-
-                /**
-                 * Mekanisme Logout terpisah:
-                 * Menghapus sesi aktif melalui backend GAS (jika tersedia) dan mengembalikan ke halaman login.
-                 */
-                logout: function () {
-                    const self = this;
-                    const activeToken = self.sessionToken;
-
-                    if (self.isGasAvailable() && activeToken) {
-                        try {
-                            window.google.script.run
-                                .withSuccessHandler(function () {
-                                    self.lockApp();
-                                    self.showAlert('Anda telah berhasil keluar dari sesi.', 'success');
-                                })
-                                .withFailureHandler(function () {
-                                    self.lockApp();
-                                })
-                                .logoutUser(activeToken);
-                            return;
-                        } catch (e) {
-                            // Lanjutkan kunci aplikasi di sisi klien
-                        }
+                    // 2. Jika dijalankan secara eksternal (browser / hosting terpisah), gunakan fetch() ke URL deployment GAS
+                    if (!this.gasUrl) {
+                        this.setLoading(false);
+                        this.showAlert('URL Google Apps Script belum dikonfigurasi.', 'warning');
+                        return;
                     }
 
-                    self.lockApp();
-                    self.showAlert('Anda telah berhasil keluar dari sesi.', 'success');
+                    fetch(this.gasUrl, {
+                        method: 'POST',
+                        headers: {
+                            // Gunakan text/plain agar terhindar dari CORS preflight (OPTIONS) di Google Apps Script
+                            'Content-Type': 'text/plain;charset=utf-8'
+                        },
+                        body: JSON.stringify({
+                            action: 'login',
+                            username: username,
+                            password: password
+                        })
+                    })
+                        .then((res) => {
+                            if (!res.ok) {
+                                throw new Error('HTTP ' + res.status);
+                            }
+                            return res.json();
+                        })
+                        .then((data) => {
+                            this.handleLoginSuccess(data, username);
+                        })
+                        .catch((err) => {
+                            this.setLoading(false);
+                            const errMsg = (err && err.message) ? err.message : 'Tidak dapat terhubung ke server.';
+                            this.showAlert('Koneksi gagal ke Google Apps Script: ' + errMsg, 'error');
+                        });
                 },
 
-                /**
-                 * Memasang event listener terisolasi untuk form login & tombol logout.
-                 */
                 init: function () {
-                    const self = this;
-
-                    // Pastikan aplikasi terkunci sejak awal dimuat
-                    self.lockApp();
+                    // Pastikan sesi yang tersimpan tetap dihormati dalam satu tab
+                    const existingSession = this.getSession();
+                    if (existingSession && existingSession.username) {
+                        this.unlockApp(existingSession);
+                    } else {
+                        this.lockApp();
+                    }
 
                     // Toggle tampil/sembunyi password
-                    const toggleBtn = document.getElementById('login-epjok-toggle-pwd');
-                    const pwdInput = document.getElementById('login-epjok-password');
-                    const toggleIcon = document.getElementById('login-epjok-toggle-icon');
-
+                    const toggleBtn = this.getEl('login-epjok-toggle-pwd');
+                    const pwdInput = this.getEl('login-epjok-password');
+                    const toggleIcon = this.getEl('login-epjok-toggle-icon');
                     if (toggleBtn && pwdInput && toggleIcon) {
-                        toggleBtn.addEventListener('click', function () {
+                        toggleBtn.addEventListener('click', () => {
                             const isHidden = pwdInput.type === 'password';
                             pwdInput.type = isHidden ? 'text' : 'password';
                             toggleIcon.className = isHidden ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
@@ -4783,54 +4752,43 @@
                     }
 
                     // Submit Form Login
-                    const form = document.getElementById('login-epjok-form');
+                    const form = this.getEl('login-epjok-form');
                     if (form) {
-                        form.addEventListener('submit', function (event) {
+                        form.addEventListener('submit', (event) => {
                             event.preventDefault();
-                            if (self.isSubmitting) return;
+                            this.hideAlert();
 
-                            const userEl = document.getElementById('login-epjok-username');
-                            const passEl = document.getElementById('login-epjok-password');
-
-                            const username = userEl ? userEl.value.trim() : '';
-                            const password = passEl ? passEl.value : '';
+                            const userInput = this.getEl('login-epjok-username');
+                            const passInput = this.getEl('login-epjok-password');
+                            const username = userInput ? userInput.value.trim() : '';
+                            const password = passInput ? passInput.value.trim() : '';
 
                             if (!username || !password) {
-                                self.showAlert('Username / NIS dan password wajib diisi.', 'error');
+                                this.showAlert('Username / NIS dan Password wajib diisi.', 'warning');
                                 return;
                             }
 
-                            self.clearAlert();
-                            self.setLoading(true);
-                            self.authenticateWithBackend(username, password);
+                            this.setLoading(true);
+                            this.authenticateViaGas(username, password);
                         });
                     }
 
                     // Tombol Logout
-                    const logoutBtn = document.getElementById('login-epjok-logout-btn');
+                    const logoutBtn = this.getEl('login-epjok-logout-btn');
                     if (logoutBtn) {
-                        logoutBtn.addEventListener('click', function () {
-                            self.logout();
+                        logoutBtn.addEventListener('click', () => {
+                            this.clearSession();
+                            this.lockApp();
                         });
-                    }
-
-                    // Cek status jika dijalankan di luar lingkungan GAS
-                    if (!self.isGasAvailable()) {
-                        self.showAlert(
-                            'Status: Autentikasi belum terhubung ke backend Google Apps Script. Halaman ini hanya dapat memverifikasi akun setelah di-deploy sebagai GAS Web App.',
-                            'warning'
-                        );
                     }
                 }
             };
 
-            // Ekspos namespace publik secara aman tanpa menimpa fungsi existing
+            // Ekspos secara aman ke window untuk kebutuhan integrasi opsional
             window.ePJOKAuth = ePJOKAuth;
 
             if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', function () {
-                    ePJOKAuth.init();
-                });
+                document.addEventListener('DOMContentLoaded', () => ePJOKAuth.init());
             } else {
                 ePJOKAuth.init();
             }
